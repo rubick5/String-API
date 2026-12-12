@@ -18,7 +18,7 @@ response = client.chat.completions.create(
     model="openai/gpt-4o-mini",
     messages=[
         {"role": "system", "content": "You diagnose failing Python tests. Reply in JSON."},
-        {"role": "user", "content": "...failing test output and source code here..."},
+        {"role": "user", "content": "".join(prompt)},
     ],
 )
 print(response.choices[0].message.content)
