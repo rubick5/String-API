@@ -32,6 +32,8 @@ jobs:
 
       - name: Test failing AI check
         if: failure() && steps.tests.outcome == 'failure'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git diff > diff.diff
           echo "AI's opinion:" >> "$GITHUB_STEP_SUMMARY"
