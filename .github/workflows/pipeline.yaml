@@ -7,14 +7,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - name: Say hello
-        run: echo hello
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v8
+        with:
+          python-version: '3.14'
 
-      - name: what's going on
-        run: ls
-      
-      - name: Do the tests
+      - name: Install dependencies
         run: |
-          pip install -r requirements-dev.txt
-          pytest tests
+          pip install requirements-dev.txt
+
+      - name: Do the tests
+        id: tests
+        shell: bash
+        run: |
+          pytest --junitxml=report.xml
+      
+      - name: Test passing summary
+        if: success()
+        run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test failing summary
+        if: failure() && steps.tests.outcome == 'failure'
+        run: |
+          {
+            echo "### TESTS FAILED"
+            cat report.xml
+          } >> "$GITHUB_STEP_SUMMARY"
