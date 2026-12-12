@@ -30,20 +30,10 @@ jobs:
         if: success()
         run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Probe GitHub Models
-        if: always()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          curl -sS -i https://models.github.ai/inference/chat/completions \
-            -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"Say hi"}]}'
-
       - name: Test failing AI check
         if: failure() && steps.tests.outcome == 'failure'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           git diff > diff.diff
           echo "AI's opinion:" >> "$GITHUB_STEP_SUMMARY"
