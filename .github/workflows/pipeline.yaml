@@ -36,8 +36,15 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          git fetch --depth=1 origin "$BEFORE"
-          git diff $BEFORE | tee diff.diff
+          GOOD=$(gh run list --workflow pipeline.yaml --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha')
+          echo "Last green commit: ${GOOD:-none}"
+          if [ -z "$GOOD" ]; then
+            echo "No successful run found to compare against." > diff.diff
+            exit 0
+          fi
+          git fetch --depth=1 origin "$GOOD"
+          git diff "$GOOD" -- app/ | tee diff.diff 
 
       - name: Test failing AI check
         if: failure() && steps.tests.outcome == 'failure'

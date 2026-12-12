@@ -16,8 +16,7 @@ prompt.append("\n\nHere's the git diff:\n")
 with open('diff.diff', 'r') as f:
     prompt.append(f.read())
 
-prompt_system =
-    """
+prompt_system = """\
     You diagnose failing Python tests. Reply in JSON. State the number of failing tests,
     and then for each failing test diagnose why, and tersely state your proposed fix.
     Nothing else is necessary."""
