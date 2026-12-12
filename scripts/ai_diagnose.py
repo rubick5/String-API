@@ -29,6 +29,7 @@ message = client.messages.create(
 )
 
 
-print(message.content[0].text)
+answer = "".join(block.text for block in message.content if block.type == "text")
+print(answer)
 
 #print(response.choices[0].message.content)
