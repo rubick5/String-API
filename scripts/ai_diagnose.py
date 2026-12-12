@@ -5,10 +5,7 @@ if not os.environ.get("ANTHROPIC_API_KEY"):
     sys.exit("ANTHROPIC_API_KEY is not set. Pass it to this step from secrets.")
 
 client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY from the environment
-client = OpenAI(
-    base_url="https://models.github.ai/inference",
-    api_key=os.environ["GITHUB_TOKEN"],
-)
+
 prompt = ["Here's the report xml file:"]
 with open('report.xml', 'r') as f:
     prompt.append(f.read())
