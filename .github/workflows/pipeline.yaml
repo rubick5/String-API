@@ -1,0 +1,14 @@
+name: pipeline
+on:
+  push:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say hello
+        run: echo hello
+      
+      - name: Do the tests
+        run: pytest tests
