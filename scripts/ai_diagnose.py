@@ -6,12 +6,12 @@ client = OpenAI(
     api_key=os.environ["GITHUB_TOKEN"],
 )
 prompt = ["Here's the report xml file:"]
-with f as open('report.xml', 'r'):
+with open('report.xml', 'r') as f:
 	prompt.append(f.read())
 
 prompt.append("\n\nHere's the git diff:\n")
 
-with f as open('diff.diff', 'r'):
+with open('diff.diff', 'r') as f:
 	prompt.append(f.read())
 
 response = client.chat.completions.create(
