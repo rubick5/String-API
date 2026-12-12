@@ -9,6 +9,9 @@ jobs:
     steps:
       - name: Say hello
         run: echo hello
+
+      - name: what's going on
+        run: ls
       
       - name: Do the tests
         run:
