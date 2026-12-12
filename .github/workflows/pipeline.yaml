@@ -30,6 +30,15 @@ jobs:
         if: success()
         run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Probe GitHub Models
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -i https://models.github.ai/inference/chat/completions \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"Say hi"}]}'
+
       - name: Test failing AI check
         if: failure() && steps.tests.outcome == 'failure'
         env:
