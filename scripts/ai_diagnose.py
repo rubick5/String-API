@@ -14,11 +14,17 @@ prompt.append("\n\nHere's the git diff:\n")
 with open('diff.diff', 'r') as f:
 	prompt.append(f.read())
 
-response = client.chat.completions.create(
+response = client.chat.completions.with_raw_response.create(
     model="openai/gpt-4o-mini",
     messages=[
         {"role": "system", "content": "You diagnose failing Python tests. Reply in JSON."},
         {"role": "user", "content": "".join(prompt)},
     ],
 )
-print(response.choices[0].message.content)
+
+http = raw.http_response
+print("Status:", http.status_code)
+print("Content-Type:", http.headers.get("content-type"))
+print(http.text[:800])
+
+#print(response.choices[0].message.content)
