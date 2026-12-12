@@ -51,5 +51,5 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          echo "AI's opinion:" >> "$GITHUB_STEP_SUMMARY"
+          echo "AI Summary:" >> "$GITHUB_STEP_SUMMARY"
           python scripts/ai_diagnose.py >> "$GITHUB_STEP_SUMMARY"
