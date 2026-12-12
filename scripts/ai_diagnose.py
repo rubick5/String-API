@@ -22,12 +22,13 @@ message = client.messages.create(
 	messages = [
 		{
 			"role": "user",
-			"content": prompt
+			"content": "".join(prompt)
 		}
 	],
     model="claude-haiku-5-5",
 )
 
-print(message.contents)
+
+print(message.content[0].text)
 
 #print(response.choices[0].message.content)
