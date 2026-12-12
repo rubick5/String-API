@@ -11,4 +11,6 @@ jobs:
         run: echo hello
       
       - name: Do the tests
-        run: pytest tests
+        run:
+          pip install -r requirements-dev.txt
+          pytest tests
