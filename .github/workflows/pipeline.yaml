@@ -35,6 +35,7 @@ jobs:
         shell: bash
         env:
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           GOOD=$(gh run list --workflow pipeline.yaml --branch main \
             --status success --limit 1 --json headSha --jq '.[0].headSha')
