@@ -1,4 +1,5 @@
-import os, sys
+import os
+import sys
 import anthropic
 
 if not os.environ.get("ANTHROPIC_API_KEY"):
@@ -17,8 +18,13 @@ with open('diff.diff', 'r') as f:
 
 message = client.messages.create(
     max_tokens=1024,
-    system = "You diagnose failing Python tests. Reply in JSON.",
-    user = "".join(prompt),
+	system = "You diagnose failing Python tests. Reply in JSON.",
+	messages = [
+		{
+			"role": "user",
+			"content": prompt
+		}
+	],
     model="claude-haiku-5-5",
 )
 
