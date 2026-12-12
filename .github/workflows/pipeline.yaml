@@ -32,9 +32,11 @@ jobs:
       
       - name: Produce diff on test failure
         if: failure() && steps.tests.outcome == 'failure'
+        shell: bash
         env:
           BEFORE: ${{ github.event.before }}
         run: |
+          git fetch --depth=1 origin "$BEFORE"
           git diff $BEFORE | tee diff.diff
 
       - name: Test failing AI check
