@@ -19,7 +19,8 @@ with open('diff.diff', 'r') as f:
 prompt_system = """\
     You diagnose failing Python tests. Lay out your answer in a nice human readbable
     way. State the number of failing tests, and then for each failing test diagnose
-    why, and tersely state your proposed fix. Nothing else is necessary."""
+    why, and tersely state your proposed fix. Make sure to show the current code snippet
+    that you want to change, and then relate your fix to that. Nothing else is necessary."""
 
 message = client.messages.create(
     max_tokens=1024,

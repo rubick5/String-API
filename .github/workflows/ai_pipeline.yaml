@@ -1,0 +1,55 @@
+name: ai_pipeline
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+
+      - name: Do the tests
+        id: tests
+        shell: bash
+        run: |
+          pytest --junitxml=report.xml
+
+      - name: Test passing summary
+        if: success()
+        run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
+      
+      - name: Produce diff on test failure
+        if: failure() && steps.tests.outcome == 'failure'
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          GOOD=$(gh run list --workflow pipeline.yaml --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha')
+          echo "Last green commit: ${GOOD:-none}"
+          if [ -z "$GOOD" ]; then
+            echo "No successful run found to compare against." > diff.diff
+            exit 0
+          fi
+          git fetch --depth=1 origin "$GOOD"
+          git diff "$GOOD" -- app/ | tee diff.diff 
+
+      - name: Test failing AI check
+        if: failure() && steps.tests.outcome == 'failure'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          echo "AI's opinion:" >> "$GITHUB_STEP_SUMMARY"
+          python scripts/ai_diagnose.py >> "$GITHUB_STEP_SUMMARY"

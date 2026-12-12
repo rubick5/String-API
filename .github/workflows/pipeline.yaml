@@ -1,10 +1,10 @@
 name: pipeline
 on:
-  push:
+  workflow_dispatch:
+
 
 permissions:
   contents: read
-  models: read # github models!
 
 jobs:
   test:
@@ -30,31 +30,6 @@ jobs:
         if: success()
         run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
       
-      - name: Produce diff on test failure
-        if: failure() && steps.tests.outcome == 'failure'
-        shell: bash
-        env:
-          BEFORE: ${{ github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          GOOD=$(gh run list --workflow pipeline.yaml --branch main \
-            --status success --limit 1 --json headSha --jq '.[0].headSha')
-          echo "Last green commit: ${GOOD:-none}"
-          if [ -z "$GOOD" ]; then
-            echo "No successful run found to compare against." > diff.diff
-            exit 0
-          fi
-          git fetch --depth=1 origin "$GOOD"
-          git diff "$GOOD" -- app/ | tee diff.diff 
-
-      - name: Test failing AI check
-        if: failure() && steps.tests.outcome == 'failure'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          echo "AI's opinion:" >> "$GITHUB_STEP_SUMMARY"
-          python scripts/ai_diagnose.py >> "$GITHUB_STEP_SUMMARY"
-
       - name: Test failing summary
         if: failure() && steps.tests.outcome == 'failure'
         run: |
