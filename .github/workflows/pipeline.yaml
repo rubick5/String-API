@@ -25,17 +25,23 @@ jobs:
         shell: bash
         run: |
           pytest --junitxml=report.xml
-      
+
       - name: Test passing summary
         if: success()
         run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
+      
+      - name: Produce diff on test failure
+        if: failure() && steps.tests.outcome == 'failure'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git diff $BEFORE | tee diff.diff
 
       - name: Test failing AI check
         if: failure() && steps.tests.outcome == 'failure'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          git diff > diff.diff
           echo "AI's opinion:" >> "$GITHUB_STEP_SUMMARY"
           python scripts/ai_diagnose.py >> "$GITHUB_STEP_SUMMARY"
 

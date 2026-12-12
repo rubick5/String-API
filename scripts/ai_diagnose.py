@@ -16,9 +16,16 @@ prompt.append("\n\nHere's the git diff:\n")
 with open('diff.diff', 'r') as f:
     prompt.append(f.read())
 
+prompt_system =
+    """
+    You diagnose failing Python tests. Reply in JSON. State the number of failing tests,
+    and then for each failing test diagnose why, and tersely state your proposed fix.
+    Nothing else is necessary."""
+
+
 message = client.messages.create(
     max_tokens=1024,
-	system = "You diagnose failing Python tests. Reply in JSON.",
+	system = prompt_system,
 	messages = [
 		{
 			"role": "user",
