@@ -12,8 +12,7 @@ prompt_system = """\
     apart changes, make separate snippets rather than one big one to save space.
     Nothing else is necessary."""
 
-if __name__ == "__main__":
-    main()
+
 
 def main():
     with open('report.xml', 'r') as f:
@@ -55,3 +54,7 @@ def diagnose(prompt):
 
     answer = "".join(block.text for block in message.content if block.type == "text")
     return answer
+
+
+if __name__ == "__main__":
+    main()
