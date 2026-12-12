@@ -38,8 +38,7 @@ def describe(name: str) -> str:
 @operation("uppercase")
 def uppercase(text: str) -> str:
     """Convert every character to upper case."""
-    # return text.upper()
-    return text
+    return text.upper()
 
 
 @operation("lowercase")
