@@ -17,10 +17,8 @@ with open('diff.diff', 'r') as f:
 
 message = client.messages.create(
     max_tokens=1024,
-    messages=[
-        {"role": "system", "content": "You diagnose failing Python tests. Reply in JSON."},
-        {"role": "user", "content": "".join(prompt)},
-    ],
+    system = "You diagnose failing Python tests. Reply in JSON.",
+    user = "".join(prompt),
     model="claude-haiku-5-5",
 )
 
