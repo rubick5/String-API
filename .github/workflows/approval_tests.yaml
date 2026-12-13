@@ -1,0 +1,45 @@
+name: approval_tests
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
+
+jobs:
+  approval-tests:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        shell: bash                     # pipefail, so a pytest failure isn't hidden by tee
+        run: pytest -q --tb=short --junitxml=report.xml | tee pytest_output.txt
+
+      - name: Test summary
+        if: always()
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### Tests after approval of PR #${PR_NUMBER}"
+            echo '```'
+            tail -n 30 pytest_output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: approved-tests-report
+          path: report.xml
