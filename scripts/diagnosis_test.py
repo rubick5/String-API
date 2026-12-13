@@ -64,7 +64,7 @@ def input_tokens(usage):
                ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
 
 
-def write_results(results, usage_rows, json_path, md_path):
+def write_results(results, json_path, md_path):
     """Rewrite both result files from scratch, so they are valid and complete after every change."""
     json_path.write_text(json.dumps(results, indent=2) + "\n")
 
@@ -79,12 +79,12 @@ def write_results(results, usage_rows, json_path, md_path):
             f"### AI diagnosis\n\n{r['answer'].strip()}\n"
         )
 
-    # usage table at the end of the report only (not in the JSON)
+    # usage table at the end of the report
     table = ["## Usage\n", "| Bug | Stop reason | Input tokens | Output tokens |", "|---|---|---:|---:|"]
-    for row in usage_rows:
-        table.append(f"| {row['id']} | {row['stop_reason']} | {row['input']:,} | {row['output']:,} |")
-    total_in = sum(row["input"] for row in usage_rows)
-    total_out = sum(row["output"] for row in usage_rows)
+    for r in results:
+        table.append(f"| {r['id']} | {r['stop_reason']} | {r['total_input_tokens']:,} | {r['output_tokens']:,} |")
+    total_in = sum(r["total_input_tokens"] for r in results)
+    total_out = sum(r["output_tokens"] for r in results)
     table.append(f"| **Total** | | **{total_in:,}** | **{total_out:,}** |")
     sections.append("\n".join(table) + "\n")
 
@@ -101,7 +101,6 @@ def main():
     json_path = RESULTS_DIR / f"{run_name}.json"
     md_path = RESULTS_DIR / f"{run_name}.md"
     results = []
-    usage_rows = []
 
     # copy the repo out to a temporary folder
     with tempfile.TemporaryDirectory() as tmp:
@@ -144,14 +143,12 @@ def main():
                     "note": change["note"],
                     "diff": diff,
                     "answer": answer,
-                })
-                usage_rows.append({
-                    "id": change["id"],
                     "stop_reason": stop_reason,
-                    "input": input_tokens(usage),
-                    "output": usage.get("output_tokens") or 0,
+                    "total_input_tokens": input_tokens(usage),   # uncached + cache write + cache read
+                    "output_tokens": usage.get("output_tokens") or 0,  # includes thinking
+                    "usage": usage,                               # the raw usage dict from the API
                 })
-                write_results(results, usage_rows, json_path, md_path)
+                write_results(results, json_path, md_path)
 
             # undo the change so the next one starts from the clean baseline
             git("reset", "-q", "--hard", cwd=work)
