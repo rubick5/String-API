@@ -208,6 +208,8 @@ def snake_case(text: str) -> str:
 def camel_case(text: str) -> str:
     """camelCase: 'hello big world' -> 'helloBigWorld'."""
     words = text.split()
+    if not words:
+        return ""
     first, *rest = words
     return first.lower() + "".join(w[:1].upper() + w[1:].lower() for w in rest)
 
