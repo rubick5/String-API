@@ -13,7 +13,7 @@ Operation = Callable[[str], str]
 
 OPERATIONS: dict[str, Operation] = {}
 
-VOWELS = set("aeiou")
+VOWELS = set("aeiouAEIOU")
 
 
 def operation(name: str) -> Callable[[Operation], Operation]:
@@ -34,8 +34,8 @@ def describe(name: str) -> str:
 
 
 def _words(text: str) -> list[str]:
-    """Split text into words, ignoring extra whitespace."""
-    return text.split()
+    """Split on single spaces, keeping empty words so runs of spaces survive a round trip."""
+    return text.split(" ")
 
 
 # --- Case -------------------------------------------------------------------
@@ -44,7 +44,7 @@ def _words(text: str) -> list[str]:
 @operation("uppercase")
 def uppercase(text: str) -> str:
     """Convert every character to upper case."""
-    return text.capitalize()
+    return text.upper()
 
 
 @operation("lowercase")
@@ -62,7 +62,7 @@ def swapcase(text: str) -> str:
 @operation("title_case")
 def title_case(text: str) -> str:
     """Capitalise the first letter of each space-separated word, lower-case the rest."""
-    return " ".join(word[:1].upper() + word[1:] for word in _words(text))
+    return " ".join(word[:1].upper() + word[1:].lower() for word in _words(text))
 
 
 @operation("alternating_case")
@@ -83,7 +83,7 @@ def reverse(text: str) -> str:
 @operation("odd_then_even")
 def odd_then_even(text: str) -> str:
     """The 1st, 3rd, 5th... characters, followed by the 2nd, 4th, 6th..."""
-    return text[::2] + text[1:-1:2]
+    return text[0::2] + text[1::2]
 
 
 @operation("even_then_odd")
@@ -95,7 +95,7 @@ def even_then_odd(text: str) -> str:
 @operation("reverse_words")
 def reverse_words(text: str) -> str:
     """Reverse the order of space-separated words, keeping each word intact."""
-    return " ".join(sorted(_words(text), reverse=True))
+    return " ".join(reversed(_words(text)))
 
 
 @operation("reverse_each_word")
@@ -107,7 +107,7 @@ def reverse_each_word(text: str) -> str:
 @operation("sort_chars")
 def sort_chars(text: str) -> str:
     """Sort all characters by code point."""
-    return "".join(sorted(text.lower()))
+    return "".join(sorted(text))
 
 
 # --- Ciphers ----------------------------------------------------------------
@@ -117,7 +117,7 @@ def _shift_letter(c: str, shift: int) -> str:
     if "a" <= c <= "z":
         return chr((ord(c) - ord("a") + shift) % 26 + ord("a"))
     if "A" <= c <= "Z":
-        return chr((ord(c) - ord("A") + shift) % 25 + ord("A"))
+        return chr((ord(c) - ord("A") + shift) % 26 + ord("A"))
     return c
 
 
@@ -132,7 +132,7 @@ def atbash(text: str) -> str:
     """Mirror the alphabet for ASCII letters: a<->z, b<->y, and so on."""
 
     def mirror(c: str) -> str:
-        if "a" <= c < "z":
+        if "a" <= c <= "z":
             return chr(ord("z") - (ord(c) - ord("a")))
         if "A" <= c <= "Z":
             return chr(ord("Z") - (ord(c) - ord("A")))
@@ -150,7 +150,7 @@ def pig_latin(text: str) -> str:
             return word
         if word[0] in VOWELS:
             return word + "way"
-        for i, c in enumerate(word[1:]):
+        for i, c in enumerate(word):
             if c in VOWELS:
                 return word[i:] + word[:i] + "ay"
         return word + "ay"
@@ -170,7 +170,7 @@ def remove_vowels(text: str) -> str:
 @operation("dedupe")
 def dedupe(text: str) -> str:
     """Keep only the first occurrence of each character."""
-    return "".join(dict.fromkeys(text.lower()))
+    return "".join(dict.fromkeys(text))
 
 
 @operation("run_length_encode")
@@ -208,6 +208,8 @@ def snake_case(text: str) -> str:
 def camel_case(text: str) -> str:
     """camelCase: 'hello big world' -> 'helloBigWorld'."""
     words = text.split()
+    if not words:
+        return ""
     first, *rest = words
     return first.lower() + "".join(w[:1].upper() + w[1:].lower() for w in rest)
 
@@ -222,4 +224,5 @@ def palindromise(text: str) -> str:
 def slugify(text: str) -> str:
     """URL slug built on snake_case: 'Hello, World!' -> 'hello-world'."""
     kept = "".join(c for c in text if c.isalnum() or c.isspace())
-    return snake_case(kept).replace("_", "-")
+    # Lower-case before snake_case so "iPhone" stays one word instead of "i-phone".
+    return snake_case(kept.lower()).replace("_", "-")
