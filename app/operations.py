@@ -181,14 +181,14 @@ def run_length_encode(text: str) -> str:
 
 @operation("run_length_decode")
 def run_length_decode(text: str) -> str:
-    """Undo run_length_encode: '3a1b2c' -> 'aaabcc'. A character with no count before it is dropped."""
+    """Undo run_length_encode: '3ab2c' -> 'aaabcc'. A character with no count before it means a run of 1."""
     result = []
     count = ""
     for c in text:
         if c.isdigit():
             count += c
         else:
-            result.append(c * int(count or 0))
+            result.append(c * (int(count) if count else 1))
             count = ""
     return "".join(result)
 
