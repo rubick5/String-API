@@ -150,7 +150,7 @@ def pig_latin(text: str) -> str:
             return word
         if word[0] in VOWELS:
             return word + "way"
-        for i, c in enumerate(word[1:]):
+        for i, c in enumerate(word):
             if c in VOWELS:
                 return word[i:] + word[:i] + "ay"
         return word + "ay"
