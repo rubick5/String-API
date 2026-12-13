@@ -66,8 +66,8 @@ jobs:
           {
             cat << 'EOF'
             The tests below are failing. Find the cause, fix it, and run pytest to confirm.
-          Only change the tests if the test itself is wrong. Explain what you changed and why.
-            EOF
+            Only change the tests if the test itself is wrong. Explain what you changed and why.
+          EOF
             echo
             echo "## Failing tests:"
             cat "$RUNNER_TEMP/pytest_output.txt"
