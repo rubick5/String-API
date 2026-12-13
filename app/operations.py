@@ -83,7 +83,7 @@ def reverse(text: str) -> str:
 @operation("odd_then_even")
 def odd_then_even(text: str) -> str:
     """The 1st, 3rd, 5th... characters, followed by the 2nd, 4th, 6th..."""
-    return text[::2] + text[1:-1:2]
+    return text[::2] + text[1::2]
 
 
 @operation("even_then_odd")
