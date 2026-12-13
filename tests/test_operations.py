@@ -88,7 +88,7 @@ SAMPLES = ["", "a", "ab", "Hello, World!", "  spaced  out  ", "MiXeD 123 ñ é",
 
 
 @pytest.mark.parametrize("text", SAMPLES)
-@pytest.mark.parametrize("name", ["reverse", "rot13", "atbash", "swapcase", "uppercase"])
+@pytest.mark.parametrize("name", ["reverse", "rot13", "atbash", "swapcase"])
 def test_self_inverse(name: str, text: str) -> None:
     op = OPERATIONS[name]
     assert op(op(text)) == text
