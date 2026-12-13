@@ -64,6 +64,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           RUNNER_TEMP: ${{ runner.temp }}
         run: |
+          git switch -c "ai-fix/${GITHUB_SHA::7}"
           {
             cat << 'EOF'
             The tests below are failing. Find the cause, fix it, and run pytest to confirm.
@@ -74,7 +75,11 @@ jobs:
             Don't ask for anything. If you couldn't do something,
             say so plainly in the PR description. The tests can be run with `pytest -q`, you
             may have permission issues trying to do it any other way. If there are issues,
-            specify the exact commands you tried.
+            specify the exact commands you tried. DO YOUR WORK IN GRANULAR COMMITS, AND
+            MAKE SURE ALL CHANGES ARE COMMITTED WHEN YOU'RE DONE. I have put you on a branch
+            you can make your changes on. DONT make the PR the CI will make the PR for you,
+            you don't have the permissions to do it anyway.
+
           EOF
             echo
             echo "## Failing tests:"
@@ -83,7 +88,8 @@ jobs:
             echo "## Diff since the last passing commit:"
             cat "$RUNNER_TEMP/diff.diff"
           } |
-          claude -p --model claude-haiku-5-5 --allowedTools "Read,Edit,Bash(pytest:*)" \
+          claude -p --model claude-haiku-5-5 --max-turns 64 \
+          --allowedTools "Read,Edit,Bash(pytest:*),Bash(git add:*),Bash(git commit:*)" \
           >> "$RUNNER_TEMP/agent_output.md"
 
       - name: Create PR
@@ -95,10 +101,14 @@ jobs:
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           BASE: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
+        # if the agent forgot to commit any final changes, we do so here
+        # and make sure it says so in the summary.
         run: |
-          git switch -c "ai-fix/${GITHUB_SHA::7}"
-          git add app tests
-          git commit -m "AI fix for failing tests at ${GITHUB_SHA::7}"
+          if [ -n "$(git status --porcelain -- app tests)" ]; then
+            git add app tests
+            git commit -m "Changes the agent left uncommitted"
+            echo "> Note: the agent left some changes uncommitted; they're in the last commit." >> "$RUNNER_TEMP/pr_body.md"
+          fi
           git push origin HEAD
           gh pr create --base "$BASE" --title "AI fix: failing tests at ${GITHUB_SHA::7}" \
             --body-file "$RUNNER_TEMP/agent_output.md"
