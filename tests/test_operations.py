@@ -38,6 +38,8 @@ CASES = [
     ("dedupe", "aAa", "aA"),
     ("run_length_encode", "aaabcc", "3a1b2c"),
     ("run_length_encode", "abc", "1a1b1c"),
+    ("run_length_decode", "3a1b2c", "aaabcc"),
+    ("run_length_decode", "12a", "aaaaaaaaaaaa"),
     ("snake_case", "Hello World", "hello_world"),
     ("snake_case", "  Many   Spaces Here ", "many_spaces_here"),
     ("camel_case", "hello big world", "helloBigWorld"),
@@ -45,6 +47,8 @@ CASES = [
     ("camel_case", "   ", ""),
     ("palindromise", "abc", "abcba"),
     ("palindromise", "a", "a"),
+    ("slugify", "Hello, World!", "hello-world"),
+    ("slugify", "iPhone 15 Review", "iphone-15-review"),
 ]
 
 
@@ -53,8 +57,8 @@ def test_operation_examples(name: str, text: str, expected: str) -> None:
     assert OPERATIONS[name](text) == expected
 
 
-def test_there_are_twenty_operations() -> None:
-    assert len(OPERATIONS) == 20
+def test_operation_count() -> None:
+    assert len(OPERATIONS) == 22
 
 
 def test_every_operation_has_examples() -> None:
@@ -107,3 +111,13 @@ def test_palindromise_produces_palindrome(text: str) -> None:
 def test_dedupe_has_no_repeats(text: str) -> None:
     result = OPERATIONS["dedupe"](text)
     assert len(result) == len(set(result))
+
+
+# Texts without digits: digits in the input would be read back as counts.
+ROUND_TRIP_SAMPLES = [s for s in SAMPLES if not any(c.isdigit() for c in s)] + ["aaabcc", "a" * 12]
+
+
+@pytest.mark.parametrize("text", ROUND_TRIP_SAMPLES)
+def test_run_length_round_trip(text: str) -> None:
+    encoded = OPERATIONS["run_length_encode"](text)
+    assert OPERATIONS["run_length_decode"](encoded) == text

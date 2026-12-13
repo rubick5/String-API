@@ -32,6 +32,11 @@ def describe(name: str) -> str:
     return doc.strip().splitlines()[0] if doc.strip() else ""
 
 
+def _words(text: str) -> list[str]:
+    """Split text into space-separated words."""
+    return text.split(" ")
+
+
 # --- Case -------------------------------------------------------------------
 
 
@@ -56,7 +61,7 @@ def swapcase(text: str) -> str:
 @operation("title_case")
 def title_case(text: str) -> str:
     """Capitalise the first letter of each space-separated word, lower-case the rest."""
-    return " ".join(word[:1].upper() + word[1:].lower() for word in text.split(" "))
+    return " ".join(word[:1].upper() + word[1:].lower() for word in _words(text))
 
 
 @operation("alternating_case")
@@ -89,13 +94,13 @@ def even_then_odd(text: str) -> str:
 @operation("reverse_words")
 def reverse_words(text: str) -> str:
     """Reverse the order of space-separated words, keeping each word intact."""
-    return " ".join(reversed(text.split(" ")))
+    return " ".join(reversed(_words(text)))
 
 
 @operation("reverse_each_word")
 def reverse_each_word(text: str) -> str:
     """Reverse the letters inside each space-separated word, keeping word order."""
-    return " ".join(word[::-1] for word in text.split(" "))
+    return " ".join(word[::-1] for word in _words(text))
 
 
 @operation("sort_chars")
@@ -149,7 +154,7 @@ def pig_latin(text: str) -> str:
                 return word[i:] + word[:i] + "ay"
         return word + "ay"
 
-    return " ".join(convert(word) for word in text.split(" "))
+    return " ".join(convert(word) for word in _words(text))
 
 
 # --- Filtering and compression ---------------------------------------------
@@ -171,6 +176,20 @@ def dedupe(text: str) -> str:
 def run_length_encode(text: str) -> str:
     """Run-length encode consecutive repeats: 'aaabcc' -> '3a1b2c'."""
     return "".join(f"{len(list(group))}{char}" for char, group in groupby(text))
+
+
+@operation("run_length_decode")
+def run_length_decode(text: str) -> str:
+    """Undo run_length_encode: '3a1b2c' -> 'aaabcc'. A character with no count before it is dropped."""
+    result = []
+    count = ""
+    for c in text:
+        if c.isdigit():
+            count += c
+        else:
+            result.append(c * int(count or 0))
+            count = ""
+    return "".join(result)
 
 
 # --- Naming styles and construction -----------------------------------------
@@ -196,3 +215,10 @@ def camel_case(text: str) -> str:
 def palindromise(text: str) -> str:
     """Make the shortest mirror palindrome by appending the reversed prefix: 'abc' -> 'abcba'."""
     return text + text[:-1][::-1]
+
+
+@operation("slugify")
+def slugify(text: str) -> str:
+    """URL slug built on snake_case: 'Hello, World!' -> 'hello-world'."""
+    kept = "".join(c for c in text if c.isalnum() or c.isspace())
+    return snake_case(kept).replace("_", "-")

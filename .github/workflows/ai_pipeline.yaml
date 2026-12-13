@@ -44,7 +44,7 @@ jobs:
             exit 0
           fi
           git fetch --depth=1 origin "$GOOD"
-          git diff "$GOOD" -- app/ | tee diff.diff 
+          git diff "$GOOD" -- app/ tests/ | tee diff.diff 
 
       - name: Test failing AI check
         if: failure() && steps.tests.outcome == 'failure'

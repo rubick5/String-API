@@ -33,13 +33,19 @@ def load_changes():
 
 
 def apply_change(work, change):
-    """Replace change["old"] with change["new"] in change["file"]. The old text must occur exactly once."""
-    path = work / change["file"]
-    text = path.read_text()
-    count = text.count(change["old"])
-    if count != 1:
-        raise ValueError(f'{change["id"]}: old text found {count} times in {change["file"]}, expected 1')
-    path.write_text(text.replace(change["old"], change["new"]))
+    """Apply each of change["edits"] in order: replace edit["old"] with edit["new"] in edit["file"].
+    Each old text must occur exactly once in its file when its edit is applied."""
+    for edit in change["edits"]:
+        path = work / edit["file"]
+        text = path.read_text()
+        count = text.count(edit["old"])
+        if count != 1:
+            raise ValueError(f'{change["id"]}: old text found {count} times in {edit["file"]}, expected 1')
+        path.write_text(text.replace(edit["old"], edit["new"]))
+
+
+def changed_files(change):
+    return sorted({edit["file"] for edit in change["edits"]})
 
 
 def run_tests(work):
@@ -60,10 +66,10 @@ def write_results(results, json_path, md_path):
     for r in results:
         sections.append(
             f"## {r['id']}\n\n"
-            f"**File:** {r['file']}  \n"
+            f"**Files:** {', '.join(r['files'])}  \n"
             f"**Function:** {r['function']}  \n"
             f"**Bug:** {r['note']}\n\n"
-            f"### Diff\n\n```diff\n{r['diff'].rstrip()}\n```\n\n"
+            f"### Diff (app/ only)\n\n```diff\n{r['diff'].rstrip() or '(empty: nothing changed in app/)'}\n```\n\n"
             f"### AI diagnosis\n\n{r['answer'].strip()}\n"
         )
     md_path.write_text("\n---\n\n".join(sections))
@@ -99,8 +105,8 @@ def main():
             # apply bug-making changes
             apply_change(work, change)
 
-            # get the git diff
-            diff = git("diff", cwd=work)
+            # get the git diff, limited to app/ like ai_pipeline.yaml
+            diff = git("diff", "--", "app/", cwd=work)
 
             # run the tests to produce the report.xml
             passed, report = run_tests(work)
@@ -116,7 +122,7 @@ def main():
                 # rewrite the files after every change, so a crash loses nothing
                 results.append({
                     "id": change["id"],
-                    "file": change["file"],
+                    "files": changed_files(change),
                     "function": change["function"],
                     "note": change["note"],
                     "diff": diff,

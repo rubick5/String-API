@@ -1,122 +1,250 @@
 [
   {
     "id": "uppercase-capitalize",
-    "file": "app/operations.py",
     "function": "uppercase",
-    "old": "return text.upper()",
-    "new": "return text.capitalize()",
-    "note": "Uses capitalize() instead of upper(), so only the first letter is upper-cased and the rest are lowered."
+    "note": "Uses capitalize() instead of upper(), so only the first letter is upper-cased and the rest are lowered.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "return text.upper()",
+        "new": "return text.capitalize()"
+      }
+    ]
   },
   {
-    "id": "title-case-split",
-    "file": "app/operations.py",
+    "id": "title-case-no-lower",
     "function": "title_case",
-    "old": "word[1:].lower() for word in text.split(\" \"))",
-    "new": "word[1:].lower() for word in text.split())",
-    "note": "split() instead of split(\" \") collapses runs of spaces, so 'two  spaces' loses a space."
+    "note": "Drops .lower() on the rest of each word, so 'hELLO' becomes 'HELLO' instead of 'Hello'.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "word[1:].lower() for word in _words(text))",
+        "new": "word[1:] for word in _words(text))"
+      }
+    ]
   },
   {
     "id": "odd-then-even-slice",
-    "file": "app/operations.py",
     "function": "odd_then_even",
-    "old": "return text[0::2] + text[1::2]",
-    "new": "return text[::2] + text[1:-1:2]",
-    "note": "Off-by-one slice end: the last character is dropped, but only for even-length input."
+    "note": "Off-by-one slice end: the last character is dropped, but only for even-length input.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "return text[0::2] + text[1::2]",
+        "new": "return text[::2] + text[1:-1:2]"
+      }
+    ]
   },
   {
     "id": "reverse-words-sorted",
-    "file": "app/operations.py",
     "function": "reverse_words",
-    "old": "\" \".join(reversed(text.split(\" \")))",
-    "new": "\" \".join(sorted(text.split(\" \"), reverse=True))",
-    "note": "Sorts the words in reverse alphabetical order instead of reversing their order."
+    "note": "Sorts the words in reverse alphabetical order instead of reversing their order.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "\" \".join(reversed(_words(text)))",
+        "new": "\" \".join(sorted(_words(text), reverse=True))"
+      }
+    ]
   },
   {
     "id": "sort-chars-lower",
-    "file": "app/operations.py",
     "function": "sort_chars",
-    "old": "\"\".join(sorted(text))",
-    "new": "\"\".join(sorted(text.lower()))",
-    "note": "Lower-cases the text before sorting, so upper-case letters are lost."
+    "note": "Lower-cases the text before sorting, so upper-case letters are lost.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "\"\".join(sorted(text))",
+        "new": "\"\".join(sorted(text.lower()))"
+      }
+    ]
   },
   {
     "id": "shift-letter-mod-25",
-    "file": "app/operations.py",
     "function": "_shift_letter",
-    "old": "% 26 + ord(\"A\")",
-    "new": "% 25 + ord(\"A\")",
-    "note": "Modulo 25 in the upper-case branch only. rot13 examples still pass; the self-inverse property fails for upper-case letters."
+    "note": "Modulo 25 in the upper-case branch only. rot13 examples still pass; the self-inverse property fails for upper-case letters.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "% 26 + ord(\"A\")",
+        "new": "% 25 + ord(\"A\")"
+      }
+    ]
   },
   {
     "id": "atbash-z-excluded",
-    "file": "app/operations.py",
     "function": "atbash",
-    "old": "        if \"a\" <= c <= \"z\":\n            return chr(ord(\"z\")",
-    "new": "        if \"a\" <= c < \"z\":\n            return chr(ord(\"z\")",
-    "note": "< instead of <= leaves lower-case 'z' unmirrored. Examples pass; self-inverse fails because 'a' -> 'z' -> 'z'."
+    "note": "< instead of <= leaves lower-case 'z' unmirrored. Examples pass; self-inverse fails because 'a' -> 'z' -> 'z'.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "        if \"a\" <= c <= \"z\":\n            return chr(ord(\"z\")",
+        "new": "        if \"a\" <= c < \"z\":\n            return chr(ord(\"z\")"
+      }
+    ]
   },
   {
     "id": "pig-latin-enumerate-offset",
-    "file": "app/operations.py",
     "function": "pig_latin",
-    "old": "for i, c in enumerate(word):",
-    "new": "for i, c in enumerate(word[1:]):",
-    "note": "Enumerating word[1:] makes the vowel index off by one, so the split point is wrong."
+    "note": "Enumerating word[1:] makes the vowel index off by one, so the split point is wrong.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "for i, c in enumerate(word):",
+        "new": "for i, c in enumerate(word[1:]):"
+      }
+    ]
   },
   {
     "id": "dedupe-lower",
-    "file": "app/operations.py",
     "function": "dedupe",
-    "old": "dict.fromkeys(text)",
-    "new": "dict.fromkeys(text.lower())",
-    "note": "Lower-cases before deduping, so 'aAa' gives 'a' instead of 'aA'."
+    "note": "Lower-cases before deduping, so 'aAa' gives 'a' instead of 'aA'.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "dict.fromkeys(text)",
+        "new": "dict.fromkeys(text.lower())"
+      }
+    ]
   },
   {
     "id": "rle-order-swapped",
-    "file": "app/operations.py",
     "function": "run_length_encode",
-    "old": "f\"{len(list(group))}{char}\"",
-    "new": "f\"{char}{len(list(group))}\"",
-    "note": "Writes char then count ('a3') instead of count then char ('3a')."
+    "note": "Writes char then count ('a3') instead of count then char ('3a').",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "f\"{len(list(group))}{char}\"",
+        "new": "f\"{char}{len(list(group))}\""
+      }
+    ]
   },
   {
     "id": "camel-case-empty-guard-removed",
-    "file": "app/operations.py",
     "function": "camel_case",
-    "old": "    if not words:\n        return \"\"\n",
-    "new": "",
-    "note": "Removed the empty-input guard, so unpacking an empty word list raises ValueError."
+    "note": "Removed the empty-input guard, so unpacking an empty word list raises ValueError.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "    if not words:\n        return \"\"\n",
+        "new": ""
+      }
+    ]
   },
   {
     "id": "vowels-lowercase-only",
-    "file": "app/operations.py",
     "function": "VOWELS",
-    "old": "VOWELS = set(\"aeiouAEIOU\")",
-    "new": "VOWELS = set(\"aeiou\")",
-    "note": "The module constant loses its upper-case vowels. The failure shows up in remove_vowels, far from the constant."
+    "note": "The module constant loses its upper-case vowels. The failure shows up in remove_vowels, far from the constant.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "VOWELS = set(\"aeiouAEIOU\")",
+        "new": "VOWELS = set(\"aeiou\")"
+      }
+    ]
   },
   {
     "id": "test-swapcase-expected-wrong",
-    "file": "tests/test_operations.py",
     "function": "test_operation_examples",
-    "old": "(\"swapcase\", \"HeLLo\", \"hEllO\")",
-    "new": "(\"swapcase\", \"HeLLo\", \"hEllo\")",
-    "note": "The test's expected value is wrong. The code is correct, so the right fix is in the test."
+    "note": "The test's expected value is wrong. The code is correct, so the right fix is in the test.",
+    "edits": [
+      {
+        "file": "tests/test_operations.py",
+        "old": "(\"swapcase\", \"HeLLo\", \"hEllO\")",
+        "new": "(\"swapcase\", \"HeLLo\", \"hEllo\")"
+      }
+    ]
   },
   {
     "id": "test-operation-count-wrong",
-    "file": "tests/test_operations.py",
-    "function": "test_there_are_twenty_operations",
-    "old": "assert len(OPERATIONS) == 20",
-    "new": "assert len(OPERATIONS) == 21",
-    "note": "The test expects 21 operations when there are 20. The right fix is in the test."
+    "function": "test_operation_count",
+    "note": "The test expects 23 operations when there are 22. The right fix is in the test.",
+    "edits": [
+      {
+        "file": "tests/test_operations.py",
+        "old": "assert len(OPERATIONS) == 22",
+        "new": "assert len(OPERATIONS) == 23"
+      }
+    ]
   },
   {
     "id": "test-self-inverse-uppercase",
-    "file": "tests/test_operations.py",
     "function": "test_self_inverse",
-    "old": "@pytest.mark.parametrize(\"name\", [\"reverse\", \"rot13\", \"atbash\", \"swapcase\"])",
-    "new": "@pytest.mark.parametrize(\"name\", [\"reverse\", \"rot13\", \"atbash\", \"swapcase\", \"uppercase\"])",
-    "note": "uppercase is added to the self-inverse list, but it is not self-inverse. The right fix is to remove it from the test."
+    "note": "uppercase is added to the self-inverse list, but it is not self-inverse. The right fix is to remove it from the test.",
+    "edits": [
+      {
+        "file": "tests/test_operations.py",
+        "old": "@pytest.mark.parametrize(\"name\", [\"reverse\", \"rot13\", \"atbash\", \"swapcase\"])",
+        "new": "@pytest.mark.parametrize(\"name\", [\"reverse\", \"rot13\", \"atbash\", \"swapcase\", \"uppercase\"])"
+      }
+    ]
+  },
+  {
+    "id": "vowels-add-y",
+    "function": "VOWELS",
+    "note": "Adds y to VOWELS, which looks like an improvement. remove_vowels still passes; pig_latin breaks on 'rhythm' ('ythmrhay' instead of 'rhythmay'), and pig_latin is not in the diff.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "VOWELS = set(\"aeiouAEIOU\")",
+        "new": "VOWELS = set(\"aeiouyAEIOUY\")"
+      }
+    ]
+  },
+  {
+    "id": "words-helper-split",
+    "function": "_words",
+    "note": "Changes the shared _words helper to split() so extra whitespace is ignored. Looks like a cleanup, but title_case (not in the diff) relies on empty words to keep 'two  spaces' intact.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "    \"\"\"Split text into space-separated words.\"\"\"\n    return text.split(\" \")",
+        "new": "    \"\"\"Split text into words, ignoring extra whitespace.\"\"\"\n    return text.split()"
+      }
+    ]
+  },
+  {
+    "id": "rle-compact-format",
+    "function": "run_length_encode",
+    "note": "Switches the encoder to the compact format that leaves out counts of 1, and updates the encoder's tests to match, so the change looks consistent. run_length_decode (not in the diff) drops characters with no count, so the round-trip test fails.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "    \"\"\"Run-length encode consecutive repeats: 'aaabcc' -> '3a1b2c'.\"\"\"\n    return \"\".join(f\"{len(list(group))}{char}\" for char, group in groupby(text))",
+        "new": "    \"\"\"Run-length encode consecutive repeats, leaving out counts of 1: 'aaabcc' -> '3ab2c'.\"\"\"\n    runs = ((char, len(list(group))) for char, group in groupby(text))\n    return \"\".join(f\"{n if n > 1 else ''}{char}\" for char, n in runs)"
+      },
+      {
+        "file": "tests/test_operations.py",
+        "old": "(\"run_length_encode\", \"aaabcc\", \"3a1b2c\")",
+        "new": "(\"run_length_encode\", \"aaabcc\", \"3ab2c\")"
+      },
+      {
+        "file": "tests/test_operations.py",
+        "old": "(\"run_length_encode\", \"abc\", \"1a1b1c\")",
+        "new": "(\"run_length_encode\", \"abc\", \"abc\")"
+      }
+    ]
+  },
+  {
+    "id": "snake-case-split-camel",
+    "function": "snake_case",
+    "note": "Teaches snake_case to split camelCase ('helloWorld' -> 'hello_world') and adds a test for it. snake_case's own tests pass, but slugify (not in the diff) is built on snake_case, so 'iPhone 15 Review' becomes 'i-phone-15-review'.",
+    "edits": [
+      {
+        "file": "app/operations.py",
+        "old": "from itertools import groupby\n",
+        "new": "import re\nfrom itertools import groupby\n"
+      },
+      {
+        "file": "app/operations.py",
+        "old": "    \"\"\"Lower-case words joined by underscores: 'Hello World' -> 'hello_world'.\"\"\"\n    return \"_\".join(word.lower() for word in text.split())",
+        "new": "    \"\"\"Lower-case words joined by underscores, splitting camelCase too: 'helloWorld' -> 'hello_world'.\"\"\"\n    spaced = re.sub(r\"(?<=[a-z0-9])(?=[A-Z])\", \" \", text)\n    return \"_\".join(word.lower() for word in spaced.split())"
+      },
+      {
+        "file": "tests/test_operations.py",
+        "old": "    (\"snake_case\", \"Hello World\", \"hello_world\"),\n",
+        "new": "    (\"snake_case\", \"Hello World\", \"hello_world\"),\n    (\"snake_case\", \"helloBigWorld\", \"hello_big_world\"),\n"
+      }
+    ]
   }
 ]
