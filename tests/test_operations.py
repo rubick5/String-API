@@ -59,7 +59,7 @@ def test_operation_examples(name: str, text: str, expected: str) -> None:
 
 
 def test_operation_count() -> None:
-    assert len(OPERATIONS) == 23
+    assert len(OPERATIONS) == 22
 
 
 def test_every_operation_has_examples() -> None:
