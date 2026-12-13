@@ -44,7 +44,7 @@ def _words(text: str) -> list[str]:
 @operation("uppercase")
 def uppercase(text: str) -> str:
     """Convert every character to upper case."""
-    return text.capitalize()
+    return text.upper()
 
 
 @operation("lowercase")
