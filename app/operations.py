@@ -13,7 +13,7 @@ Operation = Callable[[str], str]
 
 OPERATIONS: dict[str, Operation] = {}
 
-VOWELS = set("aeiou")
+VOWELS = set("aeiouAEIOU")
 
 
 def operation(name: str) -> Callable[[Operation], Operation]:
