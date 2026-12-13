@@ -1,0 +1,77 @@
+name: agent_pipeline
+
+on:
+  push:
+
+permissions:
+  contents: write # checkouts and pushing to ai-fix branch
+  pull-requests: write # create pr
+  actions: read # finding the last green commit
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+
+      - name: Do the tests
+        id: tests
+        shell: bash
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          pytest -q | tee "$RUNNER_TEMP/pytest_output.txt"
+
+      - name: Test passing summary
+        if: success()
+        run: echo "### All tests passed" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Claude Code (if tests fail)
+        if: failure() && steps.tests.outcome == 'failure'
+        run: npm install -g @anthropic-ai/claude-code
+      
+      - name: Produce diff on test failure
+        id: prod_diff
+        if: failure() && steps.tests.outcome == 'failure'
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          GOOD=$(gh run list --workflow pipeline.yaml --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha')
+          echo "Last green commit: ${GOOD:-none}"
+          if [ -z "$GOOD" ]; then
+            echo "No successful run found to compare against." > diff.diff
+            exit 0
+          fi
+          git fetch --depth=1 origin "$GOOD"
+          git diff "$GOOD" -- app/ tests/ >> "$RUNNER_TEMP/diff.diff"
+
+      - name: Agent fixes code
+        if: failure() && steps.tests.outcome == 'failure'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: |
+          {
+            cat << 'EOF'
+            The tests below are failing. Find the cause, fix it, and run pytest to confirm.
+          Only change the tests if the test itself is wrong. Explain what you changed and why.
+            EOF
+            echo
+            echo "## Failing tests:"
+            cat "$RUNNER_TEMP/pytest_output.txt"
+            echo
+            echo "## Diff since the last passing commit:"
+            cat "$RUNNER_TEMP/diff.diff"
+          } | claude -p --model claude-haiku-5-5 --allowedTools "Read,Edit,Bash(pytest:*)"

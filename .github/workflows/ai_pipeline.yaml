@@ -1,6 +1,6 @@
 name: ai_pipeline
 on:
-  push:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -52,4 +52,4 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           echo "AI Summary:" >> "$GITHUB_STEP_SUMMARY"
-          python scripts/ai_diagnose.py >> "$GITHUB_STEP_SUMMARY"
+          python scripts/ai_diagnose.py . >> "$GITHUB_STEP_SUMMARY"

@@ -16,10 +16,14 @@ prompt_system = """\
 
 
 def main():
-    with open('report.xml', 'r') as f:
+    if len(sys.argv) < 2:
+        sys.exit("usage: python /path/to/script <Working Directory>")
+    dir_path = sys.argv[1]
+
+    with open(dir_path + '/report.xml', 'r') as f:
         report = f.read()
 
-    with open('diff.diff', 'r') as f:
+    with open(dir_path + '/diff.diff', 'r') as f:
         diff = f.read()
 
     prompt = build_prompt(report, diff)
