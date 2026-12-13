@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 """
@@ -15,8 +16,9 @@ Metric ideas:
 
 REPO_ROOT = Path(__file__).resolve().parents[1]     # scripts/ → the repo root
 CHANGES_FILE = REPO_ROOT / "scripts" / "breaking_changes.json"
+RESULTS_DIR = REPO_ROOT / "results"
 IGNORE = shutil.ignore_patterns(
-    ".git", ".venv", "mutants", "__pycache__", ".pytest_cache", "*.pyc", "results*.jsonl"
+    ".git", ".venv", "mutants", "__pycache__", ".pytest_cache", "*.pyc", "results"
 )
 
 
@@ -53,6 +55,10 @@ def run_tests(work):
 def main():
     changes = load_changes()
 
+    # one file per run, so runs can be compared later
+    RESULTS_DIR.mkdir(exist_ok=True)
+    results_path = RESULTS_DIR / f"results-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+
     # copy the repo out to a temporary folder
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "repo"
@@ -83,12 +89,26 @@ def main():
                 print(f'{change["id"]}: tests fail, ready to diagnose')
 
                 # diagnose the bugs, record metrics about ai's success
-                # prompt = ai_diagnose.build_prompt(report, diff)
-                # answer = ai_diagnose.diagnose(prompt)
+                prompt = ai_diagnose.build_prompt(report, diff)
+                answer = ai_diagnose.diagnose(prompt)
+
+                # one JSON line per change, written straight away so a crash loses nothing
+                record = {
+                    "id": change["id"],
+                    "file": change["file"],
+                    "function": change["function"],
+                    "note": change["note"],
+                    "diff": diff,
+                    "answer": answer,
+                }
+                with open(results_path, "a") as f:
+                    f.write(json.dumps(record) + "\n")
 
             # undo the change so the next one starts from the clean baseline
             git("reset", "-q", "--hard", cwd=work)
             (work / "report.xml").unlink(missing_ok=True)
+
+    print(f"Results written to {results_path}")
 
 
 if __name__ == "__main__":
