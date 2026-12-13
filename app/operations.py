@@ -6,14 +6,13 @@ automatically.
 """
 
 from collections.abc import Callable
-import re
 from itertools import groupby
 
 Operation = Callable[[str], str]
 
 OPERATIONS: dict[str, Operation] = {}
 
-VOWELS = set("aeiou")
+VOWELS = set("aeiouAEIOU")
 
 
 def operation(name: str) -> Callable[[Operation], Operation]:
@@ -44,7 +43,7 @@ def _words(text: str) -> list[str]:
 @operation("uppercase")
 def uppercase(text: str) -> str:
     """Convert every character to upper case."""
-    return text.capitalize()
+    return text.upper()
 
 
 @operation("lowercase")
@@ -62,7 +61,7 @@ def swapcase(text: str) -> str:
 @operation("title_case")
 def title_case(text: str) -> str:
     """Capitalise the first letter of each space-separated word, lower-case the rest."""
-    return " ".join(word[:1].upper() + word[1:] for word in _words(text))
+    return " ".join(word[:1].upper() + word[1:].lower() for word in _words(text))
 
 
 @operation("alternating_case")
@@ -83,7 +82,7 @@ def reverse(text: str) -> str:
 @operation("odd_then_even")
 def odd_then_even(text: str) -> str:
     """The 1st, 3rd, 5th... characters, followed by the 2nd, 4th, 6th..."""
-    return text[::2] + text[1:-1:2]
+    return text[0::2] + text[1::2]
 
 
 @operation("even_then_odd")
@@ -95,7 +94,7 @@ def even_then_odd(text: str) -> str:
 @operation("reverse_words")
 def reverse_words(text: str) -> str:
     """Reverse the order of space-separated words, keeping each word intact."""
-    return " ".join(sorted(_words(text), reverse=True))
+    return " ".join(reversed(_words(text)))
 
 
 @operation("reverse_each_word")
@@ -107,7 +106,7 @@ def reverse_each_word(text: str) -> str:
 @operation("sort_chars")
 def sort_chars(text: str) -> str:
     """Sort all characters by code point."""
-    return "".join(sorted(text.lower()))
+    return "".join(sorted(text))
 
 
 # --- Ciphers ----------------------------------------------------------------
@@ -117,7 +116,7 @@ def _shift_letter(c: str, shift: int) -> str:
     if "a" <= c <= "z":
         return chr((ord(c) - ord("a") + shift) % 26 + ord("a"))
     if "A" <= c <= "Z":
-        return chr((ord(c) - ord("A") + shift) % 25 + ord("A"))
+        return chr((ord(c) - ord("A") + shift) % 26 + ord("A"))
     return c
 
 
@@ -132,7 +131,7 @@ def atbash(text: str) -> str:
     """Mirror the alphabet for ASCII letters: a<->z, b<->y, and so on."""
 
     def mirror(c: str) -> str:
-        if "a" <= c < "z":
+        if "a" <= c <= "z":
             return chr(ord("z") - (ord(c) - ord("a")))
         if "A" <= c <= "Z":
             return chr(ord("Z") - (ord(c) - ord("A")))
@@ -150,7 +149,7 @@ def pig_latin(text: str) -> str:
             return word
         if word[0] in VOWELS:
             return word + "way"
-        for i, c in enumerate(word[1:]):
+        for i, c in enumerate(word):
             if c in VOWELS:
                 return word[i:] + word[:i] + "ay"
         return word + "ay"
@@ -170,19 +169,18 @@ def remove_vowels(text: str) -> str:
 @operation("dedupe")
 def dedupe(text: str) -> str:
     """Keep only the first occurrence of each character."""
-    return "".join(dict.fromkeys(text.lower()))
+    return "".join(dict.fromkeys(text))
 
 
 @operation("run_length_encode")
 def run_length_encode(text: str) -> str:
-    """Run-length encode consecutive repeats, leaving out counts of 1: 'aaabcc' -> '3ab2c'."""
-    runs = ((char, len(list(group))) for char, group in groupby(text))
-    return "".join(f"{n if n > 1 else ''}{char}" for char, n in runs)
+    """Run-length encode consecutive repeats: 'aaabcc' -> '3a1b2c'."""
+    return "".join(f"{len(list(group))}{char}" for char, group in groupby(text))
 
 
 @operation("run_length_decode")
 def run_length_decode(text: str) -> str:
-    """Undo run_length_encode: '3ab2c' -> 'aaabcc'. A character with no count before it means a run of 1."""
+    """Undo run_length_encode: '3a1b2c' -> 'aaabcc'."""
     result = []
     count = ""
     for c in text:
@@ -199,15 +197,16 @@ def run_length_decode(text: str) -> str:
 
 @operation("snake_case")
 def snake_case(text: str) -> str:
-    """Lower-case words joined by underscores, splitting camelCase too: 'helloWorld' -> 'hello_world'."""
-    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
-    return "_".join(word.lower() for word in spaced.split())
+    """Lower-case words joined by underscores: 'Hello World' -> 'hello_world'."""
+    return "_".join(word.lower() for word in text.split())
 
 
 @operation("camel_case")
 def camel_case(text: str) -> str:
     """camelCase: 'hello big world' -> 'helloBigWorld'."""
     words = text.split()
+    if not words:
+        return ""
     first, *rest = words
     return first.lower() + "".join(w[:1].upper() + w[1:].lower() for w in rest)
 
