@@ -11,7 +11,7 @@ CASES = [
     ("reverse", "a b", "b a"),
     ("uppercase", "Hello, World!", "HELLO, WORLD!"),
     ("lowercase", "Hello, World!", "hello, world!"),
-    ("swapcase", "HeLLo", "hEllo"),
+    ("swapcase", "HeLLo", "hEllO"),
     ("title_case", "hELLO big WORLD", "Hello Big World"),
     ("title_case", "two  spaces", "Two  Spaces"),
     ("alternating_case", "abcdef", "aBcDeF"),
