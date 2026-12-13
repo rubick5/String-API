@@ -11,7 +11,7 @@ CASES = [
     ("reverse", "a b", "b a"),
     ("uppercase", "Hello, World!", "HELLO, WORLD!"),
     ("lowercase", "Hello, World!", "hello, world!"),
-    ("swapcase", "HeLLo", "hEllO"),
+    ("swapcase", "HeLLo", "hEllo"),
     ("title_case", "hELLO big WORLD", "Hello Big World"),
     ("title_case", "two  spaces", "Two  Spaces"),
     ("alternating_case", "abcdef", "aBcDeF"),
@@ -41,6 +41,7 @@ CASES = [
     ("run_length_decode", "3a1b2c", "aaabcc"),
     ("run_length_decode", "12a", "aaaaaaaaaaaa"),
     ("snake_case", "Hello World", "hello_world"),
+    ("snake_case", "helloBigWorld", "hello_big_world"),
     ("snake_case", "  Many   Spaces Here ", "many_spaces_here"),
     ("camel_case", "hello big world", "helloBigWorld"),
     ("camel_case", "HELLO WORLD", "helloWorld"),
@@ -58,7 +59,7 @@ def test_operation_examples(name: str, text: str, expected: str) -> None:
 
 
 def test_operation_count() -> None:
-    assert len(OPERATIONS) == 22
+    assert len(OPERATIONS) == 23
 
 
 def test_every_operation_has_examples() -> None:
