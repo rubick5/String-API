@@ -107,7 +107,7 @@ def reverse_each_word(text: str) -> str:
 @operation("sort_chars")
 def sort_chars(text: str) -> str:
     """Sort all characters by code point."""
-    return "".join(sorted(text.lower()))
+    return "".join(sorted(text))
 
 
 # --- Ciphers ----------------------------------------------------------------
