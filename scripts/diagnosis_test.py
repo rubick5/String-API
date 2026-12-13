@@ -52,12 +52,33 @@ def run_tests(work):
     return result.returncode == 0, report_path.read_text()
 
 
+def write_results(results, json_path, md_path):
+    """Rewrite both result files from scratch, so they are valid and complete after every change."""
+    json_path.write_text(json.dumps(results, indent=2) + "\n")
+
+    sections = [f"# Diagnosis run {json_path.stem.removeprefix('run-')}\n"]
+    for r in results:
+        sections.append(
+            f"## {r['id']}\n\n"
+            f"**File:** {r['file']}  \n"
+            f"**Function:** {r['function']}  \n"
+            f"**Bug:** {r['note']}\n\n"
+            f"### Diff\n\n```diff\n{r['diff'].rstrip()}\n```\n\n"
+            f"### AI diagnosis\n\n{r['answer'].strip()}\n"
+        )
+    md_path.write_text("\n---\n\n".join(sections))
+
+
 def main():
     changes = load_changes()
 
-    # one file per run, so runs can be compared later
+    # one pair of files per run, so runs can be compared later:
+    # a readable .md report and an indented .json for scoring scripts
     RESULTS_DIR.mkdir(exist_ok=True)
-    results_path = RESULTS_DIR / f"results-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+    run_name = f"run-{datetime.now():%Y%m%d-%H%M%S}"
+    json_path = RESULTS_DIR / f"{run_name}.json"
+    md_path = RESULTS_DIR / f"{run_name}.md"
+    results = []
 
     # copy the repo out to a temporary folder
     with tempfile.TemporaryDirectory() as tmp:
@@ -92,23 +113,22 @@ def main():
                 prompt = ai_diagnose.build_prompt(report, diff)
                 answer = ai_diagnose.diagnose(prompt)
 
-                # one JSON line per change, written straight away so a crash loses nothing
-                record = {
+                # rewrite the files after every change, so a crash loses nothing
+                results.append({
                     "id": change["id"],
                     "file": change["file"],
                     "function": change["function"],
                     "note": change["note"],
                     "diff": diff,
                     "answer": answer,
-                }
-                with open(results_path, "a") as f:
-                    f.write(json.dumps(record) + "\n")
+                })
+                write_results(results, json_path, md_path)
 
             # undo the change so the next one starts from the clean baseline
             git("reset", "-q", "--hard", cwd=work)
             (work / "report.xml").unlink(missing_ok=True)
 
-    print(f"Results written to {results_path}")
+    print(f"Results written to {md_path} and {json_path}")
 
 
 if __name__ == "__main__":

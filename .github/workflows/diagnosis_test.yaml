@@ -1,0 +1,32 @@
+name: diagnosis_test
+
+# we put it on workflow dispatch so we dont
+# use up all our tokens on every push
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnosis_test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      
+      - name: Install depedencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Perform diagnosis test
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scripts/diagnosis_test.py
+      
+      - name: Create artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: |
+            results/run*.json
+            results/run*.md
