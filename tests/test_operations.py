@@ -11,7 +11,7 @@ CASES = [
     ("reverse", "a b", "b a"),
     ("uppercase", "Hello, World!", "HELLO, WORLD!"),
     ("lowercase", "Hello, World!", "hello, world!"),
-    ("swapcase", "HeLLo", "hEllo"),
+    ("swapcase", "HeLLo", "hEllO"),
     ("title_case", "hELLO big WORLD", "Hello Big World"),
     ("title_case", "two  spaces", "Two  Spaces"),
     ("alternating_case", "abcdef", "aBcDeF"),
@@ -59,7 +59,7 @@ def test_operation_examples(name: str, text: str, expected: str) -> None:
 
 
 def test_operation_count() -> None:
-    assert len(OPERATIONS) == 23
+    assert len(OPERATIONS) == 22
 
 
 def test_every_operation_has_examples() -> None:
@@ -88,7 +88,7 @@ SAMPLES = ["", "a", "ab", "Hello, World!", "  spaced  out  ", "MiXeD 123 ñ é",
 
 
 @pytest.mark.parametrize("text", SAMPLES)
-@pytest.mark.parametrize("name", ["reverse", "rot13", "atbash", "swapcase", "uppercase"])
+@pytest.mark.parametrize("name", ["reverse", "rot13", "atbash", "swapcase"])
 def test_self_inverse(name: str, text: str) -> None:
     op = OPERATIONS[name]
     assert op(op(text)) == text
