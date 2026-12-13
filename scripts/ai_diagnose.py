@@ -1,5 +1,6 @@
 import os
 import sys
+import xml.etree.ElementTree as ET
 import anthropic
 
 
@@ -23,9 +24,21 @@ def main():
 
     prompt = build_prompt(report, diff)
 
-    print(diagnose(prompt))
+    answer, _, _ = diagnose(prompt)
+    print(answer)
+
+def failing_only(report_xml):
+    """Drop every <testcase> that has no <failure> or <error> inside it.
+    The <testsuite> totals (tests, failures, errors) are kept."""
+    root = ET.fromstring(report_xml)
+    for suite in root.iter("testsuite"):
+        for case in list(suite.findall("testcase")):
+            if case.find("failure") is None and case.find("error") is None:
+                suite.remove(case)
+    return ET.tostring(root, encoding="unicode")
 
 def build_prompt(report, diff):
+    report = failing_only(report)
     prompt = ["Here's the report xml file:\n"]
     prompt.append(report)
     prompt.append("\n\nHere's the git diff:\n")
@@ -33,7 +46,7 @@ def build_prompt(report, diff):
 
     return "".join(prompt)
 
-def diagnose(prompt):
+def diagnose(prompt, log_usage=False):
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("ANTHROPIC_API_KEY is not set. Pass it to this step from secrets.")
@@ -51,9 +64,11 @@ def diagnose(prompt):
         model="claude-haiku-5-5",
     )
 
+    if log_usage:
+        print(message.usage)
 
     answer = "".join(block.text for block in message.content if block.type == "text")
-    return answer
+    return answer, message.stop_reason, message.usage.to_dict()
 
 
 if __name__ == "__main__":

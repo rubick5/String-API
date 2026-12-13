@@ -58,7 +58,13 @@ def run_tests(work):
     return result.returncode == 0, report_path.read_text()
 
 
-def write_results(results, json_path, md_path):
+def input_tokens(usage):
+    """Total input: uncached + written to cache + read from cache."""
+    return sum(usage.get(k) or 0 for k in
+               ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+
+
+def write_results(results, usage_rows, json_path, md_path):
     """Rewrite both result files from scratch, so they are valid and complete after every change."""
     json_path.write_text(json.dumps(results, indent=2) + "\n")
 
@@ -72,6 +78,16 @@ def write_results(results, json_path, md_path):
             f"### Diff (app/ only)\n\n```diff\n{r['diff'].rstrip() or '(empty: nothing changed in app/)'}\n```\n\n"
             f"### AI diagnosis\n\n{r['answer'].strip()}\n"
         )
+
+    # usage table at the end of the report only (not in the JSON)
+    table = ["## Usage\n", "| Bug | Stop reason | Input tokens | Output tokens |", "|---|---|---:|---:|"]
+    for row in usage_rows:
+        table.append(f"| {row['id']} | {row['stop_reason']} | {row['input']:,} | {row['output']:,} |")
+    total_in = sum(row["input"] for row in usage_rows)
+    total_out = sum(row["output"] for row in usage_rows)
+    table.append(f"| **Total** | | **{total_in:,}** | **{total_out:,}** |")
+    sections.append("\n".join(table) + "\n")
+
     md_path.write_text("\n---\n\n".join(sections))
 
 
@@ -85,6 +101,7 @@ def main():
     json_path = RESULTS_DIR / f"{run_name}.json"
     md_path = RESULTS_DIR / f"{run_name}.md"
     results = []
+    usage_rows = []
 
     # copy the repo out to a temporary folder
     with tempfile.TemporaryDirectory() as tmp:
@@ -117,7 +134,7 @@ def main():
 
                 # diagnose the bugs, record metrics about ai's success
                 prompt = ai_diagnose.build_prompt(report, diff)
-                answer = ai_diagnose.diagnose(prompt)
+                answer, stop_reason, usage = ai_diagnose.diagnose(prompt)
 
                 # rewrite the files after every change, so a crash loses nothing
                 results.append({
@@ -128,7 +145,13 @@ def main():
                     "diff": diff,
                     "answer": answer,
                 })
-                write_results(results, json_path, md_path)
+                usage_rows.append({
+                    "id": change["id"],
+                    "stop_reason": stop_reason,
+                    "input": input_tokens(usage),
+                    "output": usage.get("output_tokens") or 0,
+                })
+                write_results(results, usage_rows, json_path, md_path)
 
             # undo the change so the next one starts from the clean baseline
             git("reset", "-q", "--hard", cwd=work)
