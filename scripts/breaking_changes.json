@@ -1,0 +1,122 @@
+[
+  {
+    "id": "uppercase-capitalize",
+    "file": "app/operations.py",
+    "function": "uppercase",
+    "old": "return text.upper()",
+    "new": "return text.capitalize()",
+    "note": "Uses capitalize() instead of upper(), so only the first letter is upper-cased and the rest are lowered."
+  },
+  {
+    "id": "title-case-split",
+    "file": "app/operations.py",
+    "function": "title_case",
+    "old": "word[1:].lower() for word in text.split(\" \"))",
+    "new": "word[1:].lower() for word in text.split())",
+    "note": "split() instead of split(\" \") collapses runs of spaces, so 'two  spaces' loses a space."
+  },
+  {
+    "id": "odd-then-even-slice",
+    "file": "app/operations.py",
+    "function": "odd_then_even",
+    "old": "return text[0::2] + text[1::2]",
+    "new": "return text[::2] + text[1:-1:2]",
+    "note": "Off-by-one slice end: the last character is dropped, but only for even-length input."
+  },
+  {
+    "id": "reverse-words-sorted",
+    "file": "app/operations.py",
+    "function": "reverse_words",
+    "old": "\" \".join(reversed(text.split(\" \")))",
+    "new": "\" \".join(sorted(text.split(\" \"), reverse=True))",
+    "note": "Sorts the words in reverse alphabetical order instead of reversing their order."
+  },
+  {
+    "id": "sort-chars-lower",
+    "file": "app/operations.py",
+    "function": "sort_chars",
+    "old": "\"\".join(sorted(text))",
+    "new": "\"\".join(sorted(text.lower()))",
+    "note": "Lower-cases the text before sorting, so upper-case letters are lost."
+  },
+  {
+    "id": "shift-letter-mod-25",
+    "file": "app/operations.py",
+    "function": "_shift_letter",
+    "old": "% 26 + ord(\"A\")",
+    "new": "% 25 + ord(\"A\")",
+    "note": "Modulo 25 in the upper-case branch only. rot13 examples still pass; the self-inverse property fails for upper-case letters."
+  },
+  {
+    "id": "atbash-z-excluded",
+    "file": "app/operations.py",
+    "function": "atbash",
+    "old": "        if \"a\" <= c <= \"z\":\n            return chr(ord(\"z\")",
+    "new": "        if \"a\" <= c < \"z\":\n            return chr(ord(\"z\")",
+    "note": "< instead of <= leaves lower-case 'z' unmirrored. Examples pass; self-inverse fails because 'a' -> 'z' -> 'z'."
+  },
+  {
+    "id": "pig-latin-enumerate-offset",
+    "file": "app/operations.py",
+    "function": "pig_latin",
+    "old": "for i, c in enumerate(word):",
+    "new": "for i, c in enumerate(word[1:]):",
+    "note": "Enumerating word[1:] makes the vowel index off by one, so the split point is wrong."
+  },
+  {
+    "id": "dedupe-lower",
+    "file": "app/operations.py",
+    "function": "dedupe",
+    "old": "dict.fromkeys(text)",
+    "new": "dict.fromkeys(text.lower())",
+    "note": "Lower-cases before deduping, so 'aAa' gives 'a' instead of 'aA'."
+  },
+  {
+    "id": "rle-order-swapped",
+    "file": "app/operations.py",
+    "function": "run_length_encode",
+    "old": "f\"{len(list(group))}{char}\"",
+    "new": "f\"{char}{len(list(group))}\"",
+    "note": "Writes char then count ('a3') instead of count then char ('3a')."
+  },
+  {
+    "id": "camel-case-empty-guard-removed",
+    "file": "app/operations.py",
+    "function": "camel_case",
+    "old": "    if not words:\n        return \"\"\n",
+    "new": "",
+    "note": "Removed the empty-input guard, so unpacking an empty word list raises ValueError."
+  },
+  {
+    "id": "vowels-lowercase-only",
+    "file": "app/operations.py",
+    "function": "VOWELS",
+    "old": "VOWELS = set(\"aeiouAEIOU\")",
+    "new": "VOWELS = set(\"aeiou\")",
+    "note": "The module constant loses its upper-case vowels. The failure shows up in remove_vowels, far from the constant."
+  },
+  {
+    "id": "test-swapcase-expected-wrong",
+    "file": "tests/test_operations.py",
+    "function": "test_operation_examples",
+    "old": "(\"swapcase\", \"HeLLo\", \"hEllO\")",
+    "new": "(\"swapcase\", \"HeLLo\", \"hEllo\")",
+    "note": "The test's expected value is wrong. The code is correct, so the right fix is in the test."
+  },
+  {
+    "id": "test-operation-count-wrong",
+    "file": "tests/test_operations.py",
+    "function": "test_there_are_twenty_operations",
+    "old": "assert len(OPERATIONS) == 20",
+    "new": "assert len(OPERATIONS) == 21",
+    "note": "The test expects 21 operations when there are 20. The right fix is in the test."
+  },
+  {
+    "id": "test-self-inverse-uppercase",
+    "file": "tests/test_operations.py",
+    "function": "test_self_inverse",
+    "old": "@pytest.mark.parametrize(\"name\", [\"reverse\", \"rot13\", \"atbash\", \"swapcase\"])",
+    "new": "@pytest.mark.parametrize(\"name\", [\"reverse\", \"rot13\", \"atbash\", \"swapcase\", \"uppercase\"])",
+    "note": "uppercase is added to the self-inverse list, but it is not self-inverse. The right fix is to remove it from the test."
+  }
+]
