@@ -62,7 +62,7 @@ def swapcase(text: str) -> str:
 @operation("title_case")
 def title_case(text: str) -> str:
     """Capitalise the first letter of each space-separated word, lower-case the rest."""
-    return " ".join(word[:1].upper() + word[1:] for word in _words(text))
+    return " ".join(word[:1].upper() + word[1:].lower() for word in _words(text))
 
 
 @operation("alternating_case")
