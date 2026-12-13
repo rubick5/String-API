@@ -170,7 +170,7 @@ def remove_vowels(text: str) -> str:
 @operation("dedupe")
 def dedupe(text: str) -> str:
     """Keep only the first occurrence of each character."""
-    return "".join(dict.fromkeys(text.lower()))
+    return "".join(dict.fromkeys(text))
 
 
 @operation("run_length_encode")
