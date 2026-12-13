@@ -174,8 +174,9 @@ def dedupe(text: str) -> str:
 
 @operation("run_length_encode")
 def run_length_encode(text: str) -> str:
-    """Run-length encode consecutive repeats: 'aaabcc' -> '3a1b2c'."""
-    return "".join(f"{len(list(group))}{char}" for char, group in groupby(text))
+    """Run-length encode consecutive repeats, leaving out counts of 1: 'aaabcc' -> '3ab2c'."""
+    runs = ((char, len(list(group))) for char, group in groupby(text))
+    return "".join(f"{n if n > 1 else ''}{char}" for char, n in runs)
 
 
 @operation("run_length_decode")
