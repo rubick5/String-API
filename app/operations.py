@@ -95,7 +95,7 @@ def even_then_odd(text: str) -> str:
 @operation("reverse_words")
 def reverse_words(text: str) -> str:
     """Reverse the order of space-separated words, keeping each word intact."""
-    return " ".join(sorted(_words(text), reverse=True))
+    return " ".join(reversed(_words(text)))
 
 
 @operation("reverse_each_word")
