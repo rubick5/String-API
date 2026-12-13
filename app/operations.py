@@ -132,7 +132,7 @@ def atbash(text: str) -> str:
     """Mirror the alphabet for ASCII letters: a<->z, b<->y, and so on."""
 
     def mirror(c: str) -> str:
-        if "a" <= c < "z":
+        if "a" <= c <= "z":
             return chr(ord("z") - (ord(c) - ord("a")))
         if "A" <= c <= "Z":
             return chr(ord("Z") - (ord(c) - ord("A")))
