@@ -1,41 +1,66 @@
-# String operations API, and an AI that diagnoses failing tests
+# Can an AI fix failing CI tests by itself?
 
-This started as a small FastAPI service that does string operations (reverse, rot13, pig latin and so on). It became a testbed for one question:
+This repo is a small FastAPI service with string operations (reverse, rot13, pig latin and so on). It's used as a testbed for one question:
 
-> **When CI tests fail, can an AI work out why and propose the right fix?**
+> **When CI tests fail, can an AI find out why and fix it?**
 
-The repo now has three parts:
+## The finding: an agent beats a single API call
 
-1. **The app**: [app/operations.py](app/operations.py) (the string operations) and [app/main.py](app/main.py) (the HTTP layer), with tests in [tests/](tests/).
-2. **A CI pipeline that asks Claude to diagnose failing tests**: [.github/workflows/ai_pipeline.yaml](.github/workflows/ai_pipeline.yaml) and [scripts/ai_diagnose.py](scripts/ai_diagnose.py).
-3. **A benchmark for that diagnosis**: [scripts/diagnosis_test.py](scripts/diagnosis_test.py) breaks the code in known ways, one bug at a time, asks the AI to diagnose each one, and records the results.
+Two approaches were tried, **using the same model, Claude Haiku 5.5**:
+
+1. **A single API call.** CI sends the failing tests and the diff since the last passing commit, and gets back a written diagnosis with a suggested fix.
+2. **An agent (Claude Code).** It gets the same failing tests and diff, but it can also open files, search the code, edit, and run `pytest`. The workflow then commits its fix and opens a pull request.
+
+The single call is cheap and very good at naming the cause. But its fixes break down whenever the code it needs isn't in the prompt: it has to guess what that code looks like. The agent doesn't have that problem, because it opens the code and reads it.
+
+| | Single API call | Agent |
+|---|---|---|
+| **A change that breaks code the diff doesn't show** (`rle-compact-format`: the encoder changed, the decoder broke) | Named the cause correctly, but **guessed** what the decoder looks like. Its suggested code doesn't match the real decoder, so it can't be applied. | Opened the real decoder, changed one token (`count or 0` → `count or 1`) and ran the tests: all 187 pass. Fixed by hand in 31 s, and again in CI ([PR #2](https://github.com/rubick5/String-API/pull/2), merged). |
+| **19 bugs, one at a time** | Found the cause of all 19. About 16 of the fixes could be applied as written; the 3 misses all needed code that wasn't in the prompt. | Not run yet (see [What's next](#whats-next)). |
+| **17 bugs at once, 29 failing tests** | Not run | Fixed everything, including spotting that 3 of the failures were broken tests (and fixing those in the tests, not the code). 188 passed. [PR #3](https://github.com/rubick5/String-API/pull/3), merged. |
+| **14 bugs at once, 27 failing tests, one commit per fix** | Not run | 14 commits, one per cause, with the test fixes kept separate. Approved, `approval-tests` passed, merged. [PR #5](https://github.com/rubick5/String-API/pull/5). |
+| **What you get** | Text in the CI step summary | A pull request with the fix and an explanation |
+
+**How solid is this?** It's strong evidence, not a controlled experiment:
+- **The two approaches haven't been run on the same test set.** The API call was measured on single bugs, and the agent mostly on many bugs at once. The hand run and PR #2 are the one direct match, on the same bug. Adding an agent mode to the benchmark is the next step.
+- **The agent could see the answer key.** The bug definitions (`scripts/breaking_changes.json`) and this README are in the repo the agent works in. In PR #4, the agent said outright that it used `breaking_changes.json` as a reference. Whether earlier runs looked at it is unknown, because those runs didn't save a trace. Future runs need to hide it.
+- **It's one small codebase and a handful of runs.**
+
+The rest of this README covers how to run it, and the project's history stage by stage, including the dead ends.
 
 ## Running it
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                                   # the app's tests
-uvicorn app.main:app --reload            # the API, docs at http://127.0.0.1:8000/docs
-python scripts/diagnosis_test.py         # the benchmark (needs ANTHROPIC_API_KEY, makes ~19 API calls)
+pytest                                       # the app's tests
+uvicorn app.main:app --reload                # the API, docs at http://127.0.0.1:8000/docs
+python scripts/diagnosis_test.py             # the API-call benchmark (needs ANTHROPIC_API_KEY, ~19 API calls)
+python scripts/apply_bug.py                  # list the bugs
+python scripts/apply_bug.py <bug id | all>   # put bugs into your working copy; undo with: git checkout -- app tests
 ```
 
-The benchmark writes two files per run to `results/` (which git ignores):
-- `run-<timestamp>.md`: a readable report. For each bug it gives the bug's description, the diff the AI was shown, and the AI's answer. A usage table at the end lists the stop reason and the tokens used per bug.
-- `run-<timestamp>.json`: the same data as indented JSON, for scoring scripts.
+`diagnosis_test.py` writes two files per run to `results/`, which git ignores:
+- **`run-<timestamp>.md`:** a readable report. For each bug: its description, the diff the AI saw, and the AI's answer. It ends with a table of stop reasons and tokens.
+- **`run-<timestamp>.json`:** the same data, plus raw token usage, for scoring scripts.
+
+To see the agent in action, push a commit that breaks a test (for example, apply a bug with `apply_bug.py` and commit it). `agent_pipeline.yaml` runs, and a PR from `github-actions[bot]` appears a few minutes later.
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
-| `app/operations.py` | 22 string operations. Each registers itself with `@operation`, so the API and tests find them automatically. |
+| `app/operations.py` | 22 string operations. Each registers itself with `@operation`, so the API and the tests find it automatically. Some build on others (`_words()`, `slugify` on `snake_case`, the run-length encoder and decoder) on purpose. |
 | `app/main.py` | FastAPI wrapper: `/health`, `/operations`, `/transform`. |
 | `tests/` | Unit tests for the operations and the API. |
-| `scripts/ai_diagnose.py` | Sends the failing tests and a git diff to Claude Haiku 5.5, and returns its diagnosis. |
-| `scripts/breaking_changes.json` | 19 bugs. Each is an exact find-and-replace edit (or several), plus the function the bug is in and a note on what it is. |
-| `scripts/diagnosis_test.py` | The benchmark: applies each bug to a temporary copy of the repo, runs the tests, asks the AI, and records the answer. |
-| `.github/workflows/pipeline.yaml` | Basic CI: runs the tests and uploads the report (run by hand). |
-| `.github/workflows/ai_pipeline.yaml` | CI on every push. If tests fail, it diffs against the last green commit and puts Claude's diagnosis in the step summary. |
-| `.github/workflows/diagnosis_test.yaml` | Runs the benchmark on GitHub (run by hand, to save tokens) and uploads the results. |
+| `scripts/ai_diagnose.py` | The single-API-call approach: sends the failing tests and a diff to Claude Haiku 5.5, and returns its diagnosis. |
+| `scripts/breaking_changes.json` | 19 bugs. Each is one or more exact find-and-replace edits, plus the function it's in and a short description. The two RLE bugs no longer apply, because the compact RLE format is now part of `main`. |
+| `scripts/diagnosis_test.py` | The benchmark: applies each bug to a temporary copy of the repo, runs the tests, asks the API, and records the answer. |
+| `scripts/apply_bug.py` | Applies one bug, or `all` that don't clash, to your working copy. |
+| `.github/workflows/agent_pipeline.yaml` | **CI on every push.** If tests fail, Claude Code fixes them on an `ai-fix/<sha>` branch and the workflow opens a PR. |
+| `.github/workflows/approval_tests.yaml` | Runs `pytest` when a PR is approved. A ruleset on `main` requires an approval and this check to pass before merging. |
+| `.github/workflows/ai_pipeline.yaml` | The single-API-call diagnosis in CI (now run by hand). |
+| `.github/workflows/diagnosis_test.yaml` | Runs the benchmark on GitHub (by hand) and uploads the results. |
+| `.github/workflows/pipeline.yaml` | Basic CI: runs the tests and uploads the report (by hand). |
 
 ---
 
@@ -137,13 +162,64 @@ The obvious workaround is to send whole source files, but that doesn't scale:
 
 The AI needs to **find its own context**: search for `run_length_decode`, open it, and read it. That's what an agent does.
 
-## Next: an agent
 
-The plan is to replace the single API call with **Claude Code**, a coding agent that can read, search, edit files, and run commands, and that can also run without a person (`claude -p "..."`):
+### Stage 7: trying Claude Code by hand (13 Dec)
 
-1. **Try it by hand on one bug**, to see how it works.
-2. **Add an agent mode to the benchmark.** The agent works in the temp copy, allowed only to read and edit files and run `pytest`, with a cap on the number of turns. Scoring then becomes automatic:
-   - Do the tests pass afterwards?
-   - Did it edit the right side: `app/` for a code bug, `tests/` only when the test was wrong?
-   - How many turns and tokens did it take?
-3. **Have the pipeline open a pull request.** The agent edits the code and writes an explanation. The workflow, not the agent, creates a branch like `ai-fix/<sha>`, pushes it, and opens the PR with that explanation as its description. That keeps the agent's permissions small.
+Before automating anything, Claude Code was run by hand in a terminal on the bug the API call couldn't fix properly, `rle-compact-format`. It was set to Haiku 5.5, the same model as the API call. It was told only that the tests were failing, to fix them, and to change the tests only if a test itself was wrong.
+
+In 31 seconds it:
+1. ran `pytest`,
+2. looked at what had changed,
+3. **opened `run_length_decode`** (the code the API call never saw),
+4. found `int(count or 0)`, changed it to `or 1`, and reran the tests: 187 passed.
+
+It also had an idea about digits in the input, **tested whether it actually helped, found it didn't, and undid it**. It reported the digit problem as an existing limitation rather than slipping in an unrelated change. Its write-up was already good enough for a pull request description.
+
+### Stage 8: the agent in CI, opening pull requests (13 Dec)
+
+`agent_pipeline.yaml` (`a0f247f`) runs on every push, replacing the API diagnosis, which became run-by-hand. When tests fail, it:
+
+1. installs Claude Code (`npm install -g @anthropic-ai/claude-code`);
+2. builds a prompt from the failing tests (pytest's `-q` output, which shows only failures in detail, saved with `tee`) and the diff since the last green commit;
+3. pipes the prompt into `claude -p --model claude-haiku-5-5`. The agent may only read, edit and run `pytest`, and later also `git add` and `git commit`;
+4. pushes the branch and opens the PR **itself**, with the agent's final message as the PR description. The agent never gets to push or open PRs. That keeps the part that can do damage in a few lines of YAML that can be reviewed.
+
+The problems hit along the way, mostly about GitHub rather than AI:
+- **The heredoc never ended** (`5011550`). The prompt's closing `EOF` was indented, so the shell never saw it.
+- **"No permission to run pytest."** `--allowedTools "Bash(pytest:*)"` only allows commands that *start with* `pytest`. The agent tried `python -m pytest` and piped the output into other commands, which were refused. Telling it exactly how to run the tests fixed it (`8a304f7`).
+- **"GitHub Actions is not permitted to create pull requests."** `permissions: pull-requests: write` isn't enough. A repo setting also has to allow Actions to create PRs.
+- **Reruns collided** with the branch left by the failed first attempt.
+
+[PR #1](https://github.com/rubick5/String-API/pull/1) was the first PR the agent opened (closed). [PR #2](https://github.com/rubick5/String-API/pull/2) fixed the same bug and was merged.
+
+**Reviews gate the merge** (`84d7bfe`). PRs created with the workflow's own token deliberately don't trigger other workflows, so the agent's PR gets no CI run by itself. `approval_tests.yaml` runs `pytest` when someone **approves** the PR instead. That works because an approval is a person's action. A ruleset on `main` then requires an approval and a passing `approval-tests` check before merging, with the repo owner allowed to bypass it for their own pushes.
+
+### Stage 9: harder tests, and one commit per fix (13 Dec)
+
+`apply_bug.py all` (`69413b1`) applies every bug that doesn't clash with another one. Stacking bugs is a much harder test than one at a time: some interact (`title_case` broke in two ways at once), and some failing tests are actually correct while others are wrong.
+
+- **17 bugs, 29 failing tests → [PR #3](https://github.com/rubick5/String-API/pull/3).** It fixed all 14 code bugs and correctly fixed the 3 wrong tests in the tests, not the code. It also **kept the changes that were intentional**: the new compact RLE format, and camelCase splitting in `snake_case`. To fix `slugify` without undoing the `snake_case` feature, it lower-cases the text inside `slugify`, and it explained why that's the only place where both behaviours can be kept.
+- **One commit per fix** (`e15bdac`). The agent was now also allowed `git add` and `git commit`, but still not `git push`. A safety step after the agent commits anything it left uncommitted.
+  - **[PR #4](https://github.com/rubick5/String-API/pull/4) (closed):** the runner had no git identity, so `git commit` failed. The agent **refused to work around the block**, staged its changes, and explained the problem in the PR. Setting the commit author with environment variables fixed it (`8b296f4`).
+  - **[PR #5](https://github.com/rubick5/String-API/pull/5) (merged):** 14 bugs, 27 failing tests, fixed in **14 commits, one per cause**, with conventional messages like `fix(rot13): wrap upper-case letters modulo 26`. The 3 test fixes are separate commits. It was approved, `approval-tests` passed, and it was merged.
+
+## Known gaps in the current pipeline
+
+- **The answer key is visible.** `scripts/breaking_changes.json` and this README describe every bug, and the agent can read both (PR #4 says it did). They need to be removed from the agent's copy, or denied to it, before results can be trusted as blind.
+- **The "last green commit" is looked up in the wrong workflow.** The diff step looks up green runs of `pipeline.yaml`, which now only runs by hand. Its last green run is old, so the diffs reach back much further than the real change. PR #3 described days-old features as part of "the commit under test".
+- **The "no green commit" fallback writes to the wrong place.** It writes `diff.diff` into the repo folder instead of `$RUNNER_TEMP`.
+- **The note about uncommitted changes never reaches the PR.** It's written to `pr_body.md`, but the PR description comes from `agent_output.md`.
+- **The agent step can reach a GitHub token.** That step has `GH_TOKEN`, and the checkout leaves credentials in `.git/config`. Because the agent can run `pytest`, and pytest runs whatever Python is in the test files, it could in principle push. The token should only be given to the PR step, and the checkout should use `persist-credentials: false`.
+- **No record of what the agent did.** Its output is plain text, so there's no record of its steps, turns or cost. `--output-format stream-json --verbose` would provide one.
+
+## What's next
+
+1. **Hide the answer key** from the agent in CI and in the benchmark.
+2. **Add an agent mode to `diagnosis_test.py`.** Run the same bugs with the same inputs as the pipeline, with each bug committed in the temporary copy (as it would be in CI), and score automatically:
+   - do the tests pass afterwards;
+   - did it change the right side: `app/` for code bugs, `tests/` only when a test was wrong;
+   - turns, time and cost.
+
+   This gives the like-for-like comparison with the API call that's still missing.
+3. **Save the agent's trace.** Add its steps to the PR as a collapsed list, with a line for turns and cost.
+4. **Fix the gaps above,** especially the last-green lookup and keeping the token out of the agent step.
